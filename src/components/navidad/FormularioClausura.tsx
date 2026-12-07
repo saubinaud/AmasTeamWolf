@@ -28,18 +28,15 @@ function Etiqueta({ nombre }: { nombre: string }) {
       >
         <span className="absolute left-6 top-5 h-4 w-4 rounded-full border-[3px] border-[#1A1412]/25 bg-[#0B0807]" />
         <p className="mt-6 text-[11px] font-bold uppercase tracking-[0.22em] text-[#1A1412]/45">Para</p>
-        <AnimatePresence mode="wait">
-          <motion.p
-            key={n || 'vacio'}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.18 }}
-            className={`mt-1 truncate text-4xl font-black uppercase tracking-tight ${n ? 'text-[#F47B20]' : 'text-[#1A1412]/20'}`}
-          >
-            {n || 'Tu lobo'}
-          </motion.p>
-        </AnimatePresence>
+        {/* Sin animación por letra: con AnimatePresence cada tecla encolaba una salida y la etiqueta se quedaba
+            con un nombre a medias («SEBA» con «Sebastien» escrito). El tamaño baja con nombres largos. */}
+        <p
+          className={`mt-1 break-words font-black uppercase leading-none tracking-tight transition-colors ${
+            n.length > 11 ? 'text-2xl' : n.length > 8 ? 'text-3xl' : 'text-4xl'
+          } ${n ? 'text-[#F47B20]' : 'text-[#1A1412]/20'}`}
+        >
+          {n || 'Tu lobo'}
+        </p>
         <div className="my-4 h-px bg-[#1A1412]/10" />
         <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#1A1412]/45">De</p>
         <p className="mt-1 text-lg font-bold">Su familia</p>
