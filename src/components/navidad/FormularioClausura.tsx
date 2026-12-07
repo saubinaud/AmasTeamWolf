@@ -286,7 +286,7 @@ export function FormularioClausura() {
                     </button>
                   </div>
                   {errores.dni && <p className="mt-1.5 text-sm text-red-400">{errores.dni}</p>}
-                  {sinFamilia && <p className="mt-2 text-sm text-white/60">No encontramos ese DNI entre los alumnos inscritos. Completa los datos abajo.</p>}
+                  {sinFamilia && <p className="mt-2 text-sm text-white/60">No encontramos ese DNI en la academia. Completa los datos abajo.</p>}
                 </div>
               )}
               <div>
