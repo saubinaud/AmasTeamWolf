@@ -45,7 +45,25 @@ interface Graduado {
 // Utilidades de normalización
 const normalizeText = (text: string | undefined | null): string => {
   if (!text) return '';
-  return text.trim();
+  return text.replace(/\s+/g, ' ').trim();
+};
+
+// Space a veces guarda el nombre completo en «nombre» y deja «apellido» vacío,
+// o repite el apellido al final del nombre. Se separa aquí para mostrarlo bien.
+const separarNombre = (nombreRaw: string, apellidoRaw: string): [string, string] => {
+  let nombre = normalizeText(nombreRaw);
+  let apellido = normalizeText(apellidoRaw);
+  if (apellido && nombre.toLowerCase().endsWith(' ' + apellido.toLowerCase())) {
+    nombre = nombre.slice(0, -(apellido.length + 1)).trim();
+  }
+  if (!apellido) {
+    const palabras = nombre.split(' ');
+    if (palabras.length >= 3) {
+      apellido = palabras.slice(-2).join(' ');
+      nombre = palabras.slice(0, -2).join(' ');
+    }
+  }
+  return [nombre, apellido];
 };
 
 const capitalizeWords = (text: string): string => {
@@ -80,8 +98,10 @@ const getFieldValue = (obj: GraduadoRaw, ...possibleKeys: string[]): string => {
 };
 
 const normalizeGraduado = (raw: GraduadoRaw): Graduado => {
-  const nombre = getFieldValue(raw, 'NOMBRE', 'nombre', 'Nombre');
-  const apellido = getFieldValue(raw, 'APELLIDO', 'apellido', 'Apellido');
+  const [nombre, apellido] = separarNombre(
+    getFieldValue(raw, 'NOMBRE', 'nombre', 'Nombre'),
+    getFieldValue(raw, 'APELLIDO', 'apellido', 'Apellido'),
+  );
   const rango = getFieldValue(raw, 'RANGO', 'rango', 'Rango');
   const horario = getFieldValue(raw, 'HORARIO', 'horario', 'Horario');
   const turno = getFieldValue(raw, 'TURNO', 'turno', 'Turno');
@@ -182,10 +202,9 @@ export function GraduacionPage({ onNavigate }: GraduacionPageProps) {
       // Normalizar todos los graduados
       const normalizedGraduados = rawGraduados
         .filter(raw => {
-          // Filtrar entradas sin datos válidos
-          const hasNombre = getFieldValue(raw, 'NOMBRE', 'nombre', 'Nombre');
-          const hasApellido = getFieldValue(raw, 'APELLIDO', 'apellido', 'Apellido');
-          return hasNombre && hasApellido;
+          // Basta con el nombre: muchos alumnos llegan con el nombre completo
+          // en un solo campo y el apellido vacío.
+          return normalizeText(getFieldValue(raw, 'NOMBRE', 'nombre', 'Nombre')) !== '';
         })
         .map(normalizeGraduado);
       
