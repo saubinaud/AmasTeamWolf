@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Check, Gift, Loader2, Mail, MessageCircle, QrCode, Share2, UserPlus, X } from 'lucide-react';
+import { Check, Gift, Loader2, Mail, MessageCircle, QrCode, Search, Share2, UserPlus, X } from 'lucide-react';
 import { API_BASE } from '../../config/api';
 import { enlaceWhatsApp } from '../../config/contacto';
 import { ASISTE, CAMPOS, CLAUSURA, NO_ASISTE, confirmadosAqui, enTitulo, guardarConfirmado, primerNombre, type Confirmado } from './datos';
 import { Confeti } from './Efectos';
 
 type Estado = 'cargando' | 'listo' | 'enviando' | 'enviado' | 'sin-formulario';
+
+/** Lo que devuelve el API con el DNI del apoderado: hijos inscritos y contacto a medias (nunca completo). */
+interface Familia { ref: string; hijos: string[]; telefono: string | null; correo: string | null }
 
 const input =
   'w-full rounded-xl border border-white/10 bg-white/[0.05] px-4 py-3.5 text-base text-white placeholder:text-white/30 outline-none transition focus:border-[#F47B20]/70 focus:bg-white/[0.07] focus:ring-4 focus:ring-[#F47B20]/15';
@@ -124,6 +127,10 @@ export function FormularioClausura() {
   const [whatsapp, setWhatsapp] = useState('');
   const [correo, setCorreo] = useState('');
   const [asiste, setAsiste] = useState<boolean | null>(null);
+  const [dni, setDni] = useState('');
+  const [familia, setFamilia] = useState<Familia | null>(null);
+  const [buscando, setBuscando] = useState(false);
+  const [sinFamilia, setSinFamilia] = useState(false);
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [errorEnvio, setErrorEnvio] = useState('');
   const [todos, setTodos] = useState<Confirmado[]>(confirmadosAqui);
@@ -146,11 +153,33 @@ export function FormularioClausura() {
     return () => { vivo = false; };
   }, []);
 
+  const buscarFamilia = async () => {
+    if (dni.replace(/\W/g, '').length < 8) { setErrores((x) => ({ ...x, dni: 'Escribe los 8 dígitos del DNI' })); return; }
+    setBuscando(true); setSinFamilia(false); setErrores((x) => ({ ...x, dni: '' }));
+    try {
+      const r = await fetch(`${API_BASE}/formularios/${CLAUSURA.slugFormulario}/familia`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dni }),
+      });
+      const json = await r.json().catch(() => null);
+      if (json?.data?.encontrada) {
+        const f: Familia = json.data;
+        setFamilia(f);
+        const pendientes = f.hijos.filter((h) => !todos.some((c) => c.nombre === enTitulo(h)));
+        setAlumno(enTitulo((pendientes[0] ?? f.hijos[0]) || ''));
+      } else setSinFamilia(true);
+    } catch { setSinFamilia(true); }
+    setBuscando(false);
+  };
+
+  const olvidarFamilia = () => { setFamilia(null); setDni(''); setAlumno(''); setWhatsapp(''); setCorreo(''); };
+
   const validar = () => {
     const e: Record<string, string> = {};
     if (alumno.trim().length < 2) e.alumno = 'Escribe el nombre del alumno';
-    if (whatsapp.replace(/\D/g, '').length < 9) e.whatsapp = 'Escribe un número de 9 dígitos';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim())) e.correo = correo.trim() ? 'Revisa el correo' : 'Escribe un correo: ahí le llega su entrada';
+    const telGuardado = !!familia?.telefono && !whatsapp.trim();
+    const correoGuardado = !!familia?.correo && !correo.trim();
+    if (!telGuardado && whatsapp.replace(/\D/g, '').length < 9) e.whatsapp = 'Escribe un número de 9 dígitos';
+    if (!correoGuardado && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim())) e.correo = correo.trim() ? 'Revisa el correo' : 'Escribe un correo: ahí le llega su entrada';
     if (asiste === null) e.asiste = 'Elige una opción';
     setErrores(e);
     return Object.keys(e).length === 0;
@@ -171,7 +200,7 @@ export function FormularioClausura() {
       const r = await fetch(`${API_BASE}/formularios/${CLAUSURA.slugFormulario}/responder`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ datos }),
+        body: JSON.stringify({ datos, ...(familia ? { familia: { ref: familia.ref } } : {}) }),
       });
       const json = await r.json().catch(() => null);
       if (!r.ok || !json?.success) throw new Error(json?.message || json?.error);
@@ -188,7 +217,8 @@ export function FormularioClausura() {
   };
 
   const otro = () => {
-    setAlumno(''); setAsiste(null); setUltimo(null); setErrores({}); setEstado('listo');
+    const siguiente = familia?.hijos.find((h) => !confirmadosAqui().some((c) => c.nombre === enTitulo(h)));
+    setAlumno(siguiente ? enTitulo(siguiente) : ''); setAsiste(null); setUltimo(null); setErrores({}); setEstado('listo');
   };
 
   return (
@@ -201,7 +231,7 @@ export function FormularioClausura() {
         <div className="pointer-events-none absolute -inset-px rounded-[28px] bg-gradient-to-b from-[#F47B20]/60 via-white/10 to-white/5" />
         <div className="relative rounded-[27px] bg-[#0E0A08] p-6 sm:p-8">
           {estado === 'enviado' && ultimo ? (
-            <Lista ultimo={ultimo} todos={todos} onOtro={otro} correo={correo.trim()} />
+            <Lista ultimo={ultimo} todos={todos} onOtro={otro} correo={correo.trim() || familia?.correo || ''} />
           ) : estado === 'sin-formulario' ? (
             <div className="py-6 text-center">
               <p className="text-white/80">El formulario no está disponible en este momento.</p>
@@ -218,6 +248,47 @@ export function FormularioClausura() {
                   Ya confirmaste a {todos.map((c) => primerNombre(c.nombre)).join(', ')} desde este teléfono. Puedes sumar a otro hermano.
                 </p>
               )}
+              {familia ? (
+                <div className="rounded-2xl border border-[#F47B20]/30 bg-[#F47B20]/10 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="flex items-center gap-2 text-sm font-bold text-white">
+                      <Check className="h-4 w-4 text-[#FCA929]" strokeWidth={3} /> Encontramos a su familia
+                    </p>
+                    <button type="button" onClick={olvidarFamilia} className="text-xs text-white/50 underline-offset-2 hover:text-white hover:underline">No soy yo</button>
+                  </div>
+                  {familia.hijos.length > 1 && <p className="mt-2 text-xs text-white/60">Toca a quién confirmas:</p>}
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {familia.hijos.map((h) => {
+                      const nombre = enTitulo(h);
+                      const elegido = alumno === nombre;
+                      const listo = todos.some((c) => c.nombre === nombre);
+                      return (
+                        <button key={h} type="button" onClick={() => { setAlumno(nombre); setErrores((x) => ({ ...x, alumno: '' })); }}
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-semibold transition active:scale-95 ${
+                            elegido ? 'border-[#F47B20] bg-[#F47B20] text-white' : 'border-white/15 bg-white/[0.04] text-white/80 hover:border-white/30'}`}>
+                          {listo && <Check className="h-3.5 w-3.5" strokeWidth={3} />} {nombre}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                  <label htmlFor="dni" className="block text-sm font-bold text-white">¿Ya es alumno? Completa todo con tu DNI</label>
+                  <p className="mt-1 text-xs text-white/50">El DNI del apoderado. Traemos sus datos de la academia.</p>
+                  <div className="mt-3 flex gap-2">
+                    <input id="dni" className={`${input} py-3`} value={dni} inputMode="numeric" autoComplete="off" placeholder="DNI del apoderado" maxLength={12}
+                      onChange={(e) => { setDni(e.target.value); setSinFamilia(false); setErrores((x) => ({ ...x, dni: '' })); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void buscarFamilia(); } }} />
+                    <button type="button" onClick={() => void buscarFamilia()} disabled={buscando}
+                      className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-white px-4 font-bold text-[#1A1412] transition hover:bg-[#FBF3E6] active:scale-95 disabled:opacity-60">
+                      {buscando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />} Buscar
+                    </button>
+                  </div>
+                  {errores.dni && <p className="mt-1.5 text-sm text-red-400">{errores.dni}</p>}
+                  {sinFamilia && <p className="mt-2 text-sm text-white/60">No encontramos ese DNI entre los alumnos inscritos. Completa los datos abajo.</p>}
+                </div>
+              )}
               <div>
                 <label htmlFor="alumno" className="mb-2 block text-sm font-semibold text-white/85">Nombre del alumno o alumna</label>
                 <input id="alumno" className={input} value={alumno} autoComplete="off" placeholder="Ej. Mateo Torres"
@@ -226,15 +297,17 @@ export function FormularioClausura() {
               </div>
               <div>
                 <label htmlFor="wsp" className="mb-2 block text-sm font-semibold text-white/85">WhatsApp del apoderado</label>
-                <input id="wsp" className={input} value={whatsapp} inputMode="tel" autoComplete="tel" placeholder="9XX XXX XXX"
+                <input id="wsp" className={input} value={whatsapp} inputMode="tel" autoComplete="tel" placeholder={familia?.telefono ? `${familia.telefono} (el que tenemos)` : '9XX XXX XXX'}
                   onChange={(e) => { setWhatsapp(e.target.value); setErrores((x) => ({ ...x, whatsapp: '' })); }} />
                 {errores.whatsapp && <p className="mt-1.5 text-sm text-red-400">{errores.whatsapp}</p>}
+                {familia?.telefono && !errores.whatsapp && <p className="mt-1.5 text-xs text-white/45">Déjalo vacío para usar el que tenemos. Si escribes otro, lo actualizamos en su ficha.</p>}
               </div>
               <div>
                 <label htmlFor="correo" className="mb-2 block text-sm font-semibold text-white/85">Correo del apoderado</label>
-                <input id="correo" type="email" className={input} value={correo} inputMode="email" autoComplete="email" placeholder="Ahí le llega su entrada"
+                <input id="correo" type="email" className={input} value={correo} inputMode="email" autoComplete="email" placeholder={familia?.correo ? `${familia.correo} (el que tenemos)` : 'Ahí le llega su entrada'}
                   onChange={(e) => { setCorreo(e.target.value); setErrores((x) => ({ ...x, correo: '' })); }} />
                 {errores.correo && <p className="mt-1.5 text-sm text-red-400">{errores.correo}</p>}
+                {familia?.correo && !errores.correo && <p className="mt-1.5 text-xs text-white/45">Déjalo vacío para usar el que tenemos. Si escribes otro, lo actualizamos en su ficha.</p>}
               </div>
               <fieldset>
                 <legend className="mb-2 block text-sm font-semibold text-white/85">¿Asistirá a la clausura?</legend>
