@@ -1,0 +1,264 @@
+import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Check, Gift, Loader2, MessageCircle, Share2, UserPlus, X } from 'lucide-react';
+import { API_BASE } from '../../config/api';
+import { enlaceWhatsApp } from '../../config/contacto';
+import { ASISTE, CAMPOS, CLAUSURA, NO_ASISTE, confirmadosAqui, enTitulo, guardarConfirmado, primerNombre, type Confirmado } from './datos';
+import { Confeti } from './Efectos';
+
+type Estado = 'cargando' | 'listo' | 'enviando' | 'enviado' | 'sin-formulario';
+
+const input =
+  'w-full rounded-xl border border-white/10 bg-white/[0.05] px-4 py-3.5 text-base text-white placeholder:text-white/30 outline-none transition focus:border-[#F47B20]/70 focus:bg-white/[0.07] focus:ring-4 focus:ring-[#F47B20]/15';
+
+/** La etiqueta colgante del regalo: se escribe sola con el nombre del alumno mientras lo tipean. */
+function Etiqueta({ nombre }: { nombre: string }) {
+  const n = primerNombre(nombre);
+  return (
+    <div className="relative mx-auto w-full max-w-[19rem] select-none" aria-hidden>
+      {/* hilo */}
+      <svg className="absolute -top-14 left-10 h-16 w-24 text-white/40" viewBox="0 0 96 64" fill="none">
+        <path d="M2 2 C 30 10, 40 50, 30 62" stroke="currentColor" strokeWidth="2" strokeDasharray="4 4" />
+      </svg>
+      <motion.div
+        animate={{ rotate: [-3, 2, -3] }}
+        transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
+        style={{ transformOrigin: '2.6rem 1rem' }}
+        className="relative rounded-[1.4rem] bg-[#FBF3E6] p-6 pl-8 text-[#1A1412] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.7)]"
+      >
+        <span className="absolute left-6 top-5 h-4 w-4 rounded-full border-[3px] border-[#1A1412]/25 bg-[#0B0807]" />
+        <p className="mt-6 text-[11px] font-bold uppercase tracking-[0.22em] text-[#1A1412]/45">Para</p>
+        <AnimatePresence mode="wait">
+          <motion.p
+            key={n || 'vacio'}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.18 }}
+            className={`mt-1 truncate text-4xl font-black uppercase tracking-tight ${n ? 'text-[#F47B20]' : 'text-[#1A1412]/20'}`}
+          >
+            {n || 'Tu lobo'}
+          </motion.p>
+        </AnimatePresence>
+        <div className="my-4 h-px bg-[#1A1412]/10" />
+        <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#1A1412]/45">De</p>
+        <p className="mt-1 text-lg font-bold">Su familia</p>
+        <p className="mt-4 flex items-center gap-2 text-xs font-semibold text-[#1A1412]/55">
+          <Gift className="h-4 w-4 text-[#F47B20]" /> Gran Clausura Navideña 2026
+        </p>
+      </motion.div>
+    </div>
+  );
+}
+
+/** La lista del lobo: el nombre entra con su check y confeti. */
+function Lista({ ultimo, todos, onOtro }: { ultimo: Confirmado; todos: Confirmado[]; onOtro: () => void }) {
+  const n = primerNombre(ultimo.nombre);
+  const compartir = `Familia 🐺 Ya confirmé a ${n} para la Gran Clausura Navideña de Team Wolf. Confirmen aquí, es un minuto: ${CLAUSURA.url}`;
+  return (
+    <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} className="relative text-center" aria-live="polite">
+      {ultimo.asiste && <Confeti piezas={44} />}
+      <div className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full ${ultimo.asiste ? 'bg-[#F47B20]' : 'bg-white/10'}`}>
+        {ultimo.asiste ? <Check className="h-8 w-8 text-white" strokeWidth={3} /> : <X className="h-7 w-7 text-white/70" />}
+      </div>
+      {ultimo.asiste ? (
+        <>
+          <h3 className="mt-5 text-3xl font-black uppercase leading-[0.95] tracking-tight">
+            ¡{n} ya está en <span className="text-[#F47B20]">la lista!</span>
+          </h3>
+          <p className="mx-auto mt-3 max-w-sm text-white/65">
+            Les escribiremos por WhatsApp con la fecha, la hora y los detalles del regalo.
+          </p>
+        </>
+      ) : (
+        <>
+          <h3 className="mt-5 text-2xl font-black uppercase tracking-tight">Gracias por avisarnos</h3>
+          <p className="mx-auto mt-3 max-w-sm text-white/65">Vamos a extrañar a {n}. Si cambian de planes, lo confirman aquí mismo.</p>
+        </>
+      )}
+
+      <div className="mx-auto mt-7 max-w-sm rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-left">
+        <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/40">Desde este teléfono</p>
+        <ul className="mt-2 space-y-2">
+          {todos.map((c) => (
+            <li key={c.nombre} className="flex items-center justify-between gap-3 text-sm">
+              <span className="truncate font-semibold text-white">{c.nombre}</span>
+              <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${c.asiste ? 'bg-[#F47B20]/15 text-[#FCA929]' : 'bg-white/10 text-white/60'}`}>
+                {c.asiste ? 'Va' : 'No va'}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="mx-auto mt-6 flex max-w-sm flex-col gap-3">
+        <button type="button" onClick={onOtro}
+          className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 px-5 py-3.5 font-semibold text-white transition hover:border-[#F47B20]/60 active:scale-[0.98]">
+          <UserPlus className="h-4 w-4" /> Confirmar a un hermano
+        </button>
+        {ultimo.asiste && (
+          <a href={`https://wa.me/?text=${encodeURIComponent(compartir)}`} target="_blank" rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-5 py-3.5 font-semibold text-[#06260F] transition hover:brightness-105 active:scale-[0.98]">
+            <Share2 className="h-4 w-4" /> Pasar la voz a otra familia
+          </a>
+        )}
+      </div>
+    </motion.div>
+  );
+}
+
+/** El formulario: envía al de Space (clausura-navidena), así las respuestas se ven y se exportan allá. */
+export function FormularioClausura() {
+  const [estado, setEstado] = useState<Estado>('cargando');
+  const [ids, setIds] = useState<Record<string, number>>({});
+  const [alumno, setAlumno] = useState('');
+  const [whatsapp, setWhatsapp] = useState('');
+  const [asiste, setAsiste] = useState<boolean | null>(null);
+  const [errores, setErrores] = useState<Record<string, string>>({});
+  const [errorEnvio, setErrorEnvio] = useState('');
+  const [todos, setTodos] = useState<Confirmado[]>(confirmadosAqui);
+  const [ultimo, setUltimo] = useState<Confirmado | null>(null);
+  const caja = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let vivo = true;
+    fetch(`${API_BASE}/formularios/${CLAUSURA.slugFormulario}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((json) => {
+        const mapa: Record<string, number> = {};
+        for (const b of json?.data?.bloques ?? []) if (b.label) mapa[b.label] = b.id;
+        if (!vivo) return;
+        if (!mapa[CAMPOS.alumno] || !mapa[CAMPOS.whatsapp] || !mapa[CAMPOS.asistencia]) return setEstado('sin-formulario');
+        setIds(mapa);
+        setEstado('listo');
+      })
+      .catch(() => vivo && setEstado('sin-formulario'));
+    return () => { vivo = false; };
+  }, []);
+
+  const validar = () => {
+    const e: Record<string, string> = {};
+    if (alumno.trim().length < 2) e.alumno = 'Escribe el nombre del alumno';
+    if (whatsapp.replace(/\D/g, '').length < 9) e.whatsapp = 'Escribe un número de 9 dígitos';
+    if (asiste === null) e.asiste = 'Elige una opción';
+    setErrores(e);
+    return Object.keys(e).length === 0;
+  };
+
+  const enviar = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    if (!validar()) return;
+    setEstado('enviando');
+    setErrorEnvio('');
+    const datos = {
+      [String(ids[CAMPOS.alumno])]: alumno.trim(),
+      [String(ids[CAMPOS.whatsapp])]: whatsapp.trim(),
+      [String(ids[CAMPOS.asistencia])]: asiste ? ASISTE : NO_ASISTE,
+    };
+    try {
+      const r = await fetch(`${API_BASE}/formularios/${CLAUSURA.slugFormulario}/responder`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ datos }),
+      });
+      const json = await r.json().catch(() => null);
+      if (!r.ok || !json?.success) throw new Error(json?.message || json?.error);
+      const c = { nombre: enTitulo(alumno), asiste: !!asiste };
+      guardarConfirmado(c);
+      setTodos(confirmadosAqui());
+      setUltimo(c);
+      setEstado('enviado');
+      requestAnimationFrame(() => caja.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+    } catch (err) {
+      setErrorEnvio(err instanceof Error && err.message ? err.message : 'No se pudo enviar. Inténtalo otra vez.');
+      setEstado('listo');
+    }
+  };
+
+  const otro = () => {
+    setAlumno(''); setAsiste(null); setUltimo(null); setErrores({}); setEstado('listo');
+  };
+
+  return (
+    <div ref={caja} className="grid items-center gap-14 lg:grid-cols-[0.85fr_1.15fr] lg:gap-12">
+      <div className="pt-12 lg:pt-0">
+        <Etiqueta nombre={estado === 'enviado' && ultimo ? ultimo.nombre : alumno} />
+      </div>
+
+      <div className="relative">
+        <div className="pointer-events-none absolute -inset-px rounded-[28px] bg-gradient-to-b from-[#F47B20]/60 via-white/10 to-white/5" />
+        <div className="relative rounded-[27px] bg-[#0E0A08] p-6 sm:p-8">
+          {estado === 'enviado' && ultimo ? (
+            <Lista ultimo={ultimo} todos={todos} onOtro={otro} />
+          ) : estado === 'sin-formulario' ? (
+            <div className="py-6 text-center">
+              <p className="text-white/80">El formulario no está disponible en este momento.</p>
+              <a href={enlaceWhatsApp('Hola, quiero confirmar la asistencia de mi hijo a la Gran Clausura Navideña')}
+                target="_blank" rel="noopener noreferrer"
+                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#25D366] px-5 py-3 font-semibold text-[#06260F]">
+                <MessageCircle className="h-4 w-4" /> Confirmar por WhatsApp
+              </a>
+            </div>
+          ) : (
+            <form onSubmit={enviar} noValidate className="space-y-6">
+              {todos.length > 0 && (
+                <p className="rounded-xl bg-[#F47B20]/10 px-4 py-3 text-sm text-[#FCA929]">
+                  Ya confirmaste a {todos.map((c) => primerNombre(c.nombre)).join(', ')} desde este teléfono. Puedes sumar a otro hermano.
+                </p>
+              )}
+              <div>
+                <label htmlFor="alumno" className="mb-2 block text-sm font-semibold text-white/85">Nombre del alumno o alumna</label>
+                <input id="alumno" className={input} value={alumno} autoComplete="off" placeholder="Ej. Mateo Torres"
+                  onChange={(e) => { setAlumno(e.target.value); setErrores((x) => ({ ...x, alumno: '' })); }} />
+                {errores.alumno && <p className="mt-1.5 text-sm text-red-400">{errores.alumno}</p>}
+              </div>
+              <div>
+                <label htmlFor="wsp" className="mb-2 block text-sm font-semibold text-white/85">WhatsApp del apoderado</label>
+                <input id="wsp" className={input} value={whatsapp} inputMode="tel" autoComplete="tel" placeholder="9XX XXX XXX"
+                  onChange={(e) => { setWhatsapp(e.target.value); setErrores((x) => ({ ...x, whatsapp: '' })); }} />
+                {errores.whatsapp && <p className="mt-1.5 text-sm text-red-400">{errores.whatsapp}</p>}
+              </div>
+              <fieldset>
+                <legend className="mb-2 block text-sm font-semibold text-white/85">¿Asistirá a la clausura?</legend>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {[
+                    { v: true, t: '¡Sí, va!', s: 'Y nosotros compramos su regalo', I: Gift },
+                    { v: false, t: 'Esta vez no', s: 'No podrá asistir', I: X },
+                  ].map(({ v, t, s, I }) => {
+                    const activo = asiste === v;
+                    return (
+                      <button key={t} type="button" aria-pressed={activo}
+                        onClick={() => { setAsiste(v); setErrores((x) => ({ ...x, asiste: '' })); }}
+                        className={`flex items-start gap-3 rounded-2xl border-2 p-4 text-left transition active:scale-[0.98] ${
+                          activo
+                            ? v ? 'border-[#F47B20] bg-[#F47B20]/15' : 'border-white/40 bg-white/10'
+                            : 'border-white/10 bg-white/[0.03] hover:border-white/25'}`}>
+                        <span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${activo && v ? 'bg-[#F47B20] text-white' : 'bg-white/10 text-white/70'}`}>
+                          <I className="h-4 w-4" />
+                        </span>
+                        <span>
+                          <span className="block font-bold text-white">{t}</span>
+                          <span className="block text-sm text-white/55">{s}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {errores.asiste && <p className="mt-1.5 text-sm text-red-400">{errores.asiste}</p>}
+              </fieldset>
+
+              {errorEnvio && <p className="rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-300">{errorEnvio}</p>}
+
+              <button type="submit" disabled={estado !== 'listo'}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#F47B20] to-[#FCA929] px-6 py-4 text-base font-black uppercase tracking-wide text-white shadow-[0_18px_40px_-12px_rgba(244,123,32,0.7)] transition hover:brightness-105 active:scale-[0.99] disabled:opacity-60">
+                {estado === 'enviando' || estado === 'cargando' ? <Loader2 className="h-5 w-5 animate-spin" /> : <Check className="h-5 w-5" strokeWidth={3} />}
+                {estado === 'cargando' ? 'Cargando…' : 'Ponerlo en la lista'}
+              </button>
+              <p className="text-center text-xs text-white/40">Solo lo usamos para avisarles los detalles de la clausura.</p>
+            </form>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

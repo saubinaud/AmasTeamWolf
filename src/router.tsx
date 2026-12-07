@@ -68,7 +68,7 @@ const RegistroMensualPage = lazy(() => import('./components/RegistroMensualPage'
 const RegistroLeadershipPage = lazy(() => import('./components/RegistroLeadershipPage').then(m => ({ default: m.RegistroLeadershipPage })));
 const GraduacionPage = lazy(() => import('./components/GraduacionPage').then(m => ({ default: m.GraduacionPage })));
 const PerfilPage = lazy(() => import('./components/perfil').then(m => ({ default: m.PerfilPage })));
-const RegistroActividadNavidadPage = lazy(() => import('./components/RegistroActividadNavidadPage').then(m => ({ default: m.RegistroActividadNavidadPage })));
+const ClausuraNavidenaPage = lazy(() => import('./components/navidad/ClausuraNavidenaPage').then(m => ({ default: m.ClausuraNavidenaPage })));
 const RegistroShowroomPage = lazy(() => import('./components/RegistroShowroomPage').then(m => ({ default: m.RegistroShowroomPage })));
 const RenovacionPage = lazy(() => import('./pages/RenovacionPage').then(m => ({ default: m.RenovacionPage })));
 const FirmarContratoPage = lazy(() => import('./pages/FirmarContratoPage').then(m => ({ default: m.FirmarContratoPage })));
@@ -253,12 +253,11 @@ function PerfilRoute() {
   );
 }
 
-function RegistroActividadNavidadRoute() {
-  const { onNavigate, onOpenMatricula, onCartClick, cartItemsCount } = useLayoutContext();
+function ClausuraNavidenaRoute() {
   return (
     <LazyErrorBoundary><Suspense fallback={<LoadingPage />}>
-      <SEO title="Gran Clausura Navideña - JMA Team Wolf" description="Celebra con nosotros el cierre del año." keywords="navidad amas team wolf" url="https://teamwolfxjma.com/navidad" image="https://res.cloudinary.com/dkoocok3j/image/upload/v1763124726/Academia_Medalla_Photo_copy_desesj.jpg" />
-      <RegistroActividadNavidadPage onNavigate={onNavigate} onOpenMatricula={onOpenMatricula} onCartClick={onCartClick} cartItemsCount={cartItemsCount} />
+      <SEO title="Gran Clausura Navideña 2026 - Team Wolf × JMA" description="¿Tu lobo ya está en la lista? Confirma la asistencia de tu hijo a la Gran Clausura Navideña de Team Wolf × JMA en San Borja. Este año, cada familia elige su regalo." keywords="clausura navideña Team Wolf, navidad taekwondo San Borja" url="https://teamwolfxjma.com/navidad" image="https://teamwolfxjma.com/media/navidad/og-clausura.jpg" />
+      <ClausuraNavidenaPage />
     </Suspense></LazyErrorBoundary>
   );
 }
@@ -448,7 +447,7 @@ export const router = createBrowserRouter([
       { path: '/inicio-sesion', element: <InicioSesionRoute /> },
       { path: '/perfil', element: <PerfilRoute /> },
       { path: '/renovacion-navidad', element: <Navigate to="/renovacion" replace /> },
-      { path: '/navidad', element: <RegistroActividadNavidadRoute /> },
+      { path: '/navidad', element: <ClausuraNavidenaRoute /> },
       { path: '/registro-showroom', element: <RegistroShowroomRoute /> },
       { path: '/renovacion', element: <RenovacionRoute /> },
       { path: '/terminos', element: <TerminosRoute /> },
