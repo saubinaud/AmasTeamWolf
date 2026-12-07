@@ -19,6 +19,7 @@ export const CLAUSURA = {
 export const CAMPOS = {
   alumno: 'Nombre del alumno o alumna',
   whatsapp: 'WhatsApp del apoderado',
+  correo: 'Correo del apoderado',
   asistencia: '¿Asistirá a la clausura?',
 } as const;
 
@@ -28,7 +29,7 @@ export const NO_ASISTE = 'No podrá asistir';
 
 /** Los nombres que ya se pusieron en la lista desde este teléfono (para no confirmar dos veces y para los hermanos). */
 const CLAVE = 'clausura-navidena-2026';
-export interface Confirmado { nombre: string; asiste: boolean }
+export interface Confirmado { nombre: string; asiste: boolean; entradaUrl?: string | null }
 export function confirmadosAqui(): Confirmado[] {
   try { return JSON.parse(localStorage.getItem(CLAVE) || '[]'); } catch { return []; }
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { Check, Gift, Loader2, MessageCircle, Share2, UserPlus, X } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Check, Gift, Loader2, Mail, MessageCircle, QrCode, Share2, UserPlus, X } from 'lucide-react';
 import { API_BASE } from '../../config/api';
 import { enlaceWhatsApp } from '../../config/contacto';
 import { ASISTE, CAMPOS, CLAUSURA, NO_ASISTE, confirmadosAqui, enTitulo, guardarConfirmado, primerNombre, type Confirmado } from './datos';
@@ -49,7 +49,7 @@ function Etiqueta({ nombre }: { nombre: string }) {
 }
 
 /** La lista del lobo: el nombre entra con su check y confeti. */
-function Lista({ ultimo, todos, onOtro }: { ultimo: Confirmado; todos: Confirmado[]; onOtro: () => void }) {
+function Lista({ ultimo, todos, onOtro, correo }: { ultimo: Confirmado; todos: Confirmado[]; onOtro: () => void; correo: string }) {
   const n = primerNombre(ultimo.nombre);
   const compartir = `Familia 🐺 Ya confirmé a ${n} para la Gran Clausura Navideña de Team Wolf. Confirmen aquí, es un minuto: ${CLAUSURA.url}`;
   return (
@@ -66,6 +66,18 @@ function Lista({ ultimo, todos, onOtro }: { ultimo: Confirmado; todos: Confirmad
           <p className="mx-auto mt-3 max-w-sm text-white/65">
             Les escribiremos por WhatsApp con la fecha, la hora y los detalles del regalo.
           </p>
+          {ultimo.entradaUrl && (
+            <div className="mx-auto mt-5 max-w-sm rounded-2xl border border-[#F47B20]/30 bg-[#F47B20]/10 p-4 text-left">
+              <p className="flex items-start gap-2 text-sm text-white/80">
+                <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#FCA929]" />
+                <span>Le enviamos su entrada con QR a <b className="text-white">{correo}</b>. La muestran al llegar.</span>
+              </p>
+              <a href={ultimo.entradaUrl} target="_blank" rel="noopener noreferrer"
+                className="mt-3 inline-flex items-center gap-2 text-sm font-bold text-[#FCA929] hover:text-white">
+                <QrCode className="h-4 w-4" /> Ver su entrada
+              </a>
+            </div>
+          )}
         </>
       ) : (
         <>
@@ -110,6 +122,7 @@ export function FormularioClausura() {
   const [ids, setIds] = useState<Record<string, number>>({});
   const [alumno, setAlumno] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
+  const [correo, setCorreo] = useState('');
   const [asiste, setAsiste] = useState<boolean | null>(null);
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [errorEnvio, setErrorEnvio] = useState('');
@@ -125,7 +138,7 @@ export function FormularioClausura() {
         const mapa: Record<string, number> = {};
         for (const b of json?.data?.bloques ?? []) if (b.label) mapa[b.label] = b.id;
         if (!vivo) return;
-        if (!mapa[CAMPOS.alumno] || !mapa[CAMPOS.whatsapp] || !mapa[CAMPOS.asistencia]) return setEstado('sin-formulario');
+        if (!mapa[CAMPOS.alumno] || !mapa[CAMPOS.whatsapp] || !mapa[CAMPOS.asistencia] || !mapa[CAMPOS.correo]) return setEstado('sin-formulario');
         setIds(mapa);
         setEstado('listo');
       })
@@ -137,6 +150,7 @@ export function FormularioClausura() {
     const e: Record<string, string> = {};
     if (alumno.trim().length < 2) e.alumno = 'Escribe el nombre del alumno';
     if (whatsapp.replace(/\D/g, '').length < 9) e.whatsapp = 'Escribe un número de 9 dígitos';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim())) e.correo = correo.trim() ? 'Revisa el correo' : 'Escribe un correo: ahí le llega su entrada';
     if (asiste === null) e.asiste = 'Elige una opción';
     setErrores(e);
     return Object.keys(e).length === 0;
@@ -150,6 +164,7 @@ export function FormularioClausura() {
     const datos = {
       [String(ids[CAMPOS.alumno])]: alumno.trim(),
       [String(ids[CAMPOS.whatsapp])]: whatsapp.trim(),
+      [String(ids[CAMPOS.correo])]: correo.trim(),
       [String(ids[CAMPOS.asistencia])]: asiste ? ASISTE : NO_ASISTE,
     };
     try {
@@ -160,7 +175,7 @@ export function FormularioClausura() {
       });
       const json = await r.json().catch(() => null);
       if (!r.ok || !json?.success) throw new Error(json?.message || json?.error);
-      const c = { nombre: enTitulo(alumno), asiste: !!asiste };
+      const c = { nombre: enTitulo(alumno), asiste: !!asiste, entradaUrl: json.data?.entrada?.url ?? null };
       guardarConfirmado(c);
       setTodos(confirmadosAqui());
       setUltimo(c);
@@ -186,7 +201,7 @@ export function FormularioClausura() {
         <div className="pointer-events-none absolute -inset-px rounded-[28px] bg-gradient-to-b from-[#F47B20]/60 via-white/10 to-white/5" />
         <div className="relative rounded-[27px] bg-[#0E0A08] p-6 sm:p-8">
           {estado === 'enviado' && ultimo ? (
-            <Lista ultimo={ultimo} todos={todos} onOtro={otro} />
+            <Lista ultimo={ultimo} todos={todos} onOtro={otro} correo={correo.trim()} />
           ) : estado === 'sin-formulario' ? (
             <div className="py-6 text-center">
               <p className="text-white/80">El formulario no está disponible en este momento.</p>
@@ -214,6 +229,12 @@ export function FormularioClausura() {
                 <input id="wsp" className={input} value={whatsapp} inputMode="tel" autoComplete="tel" placeholder="9XX XXX XXX"
                   onChange={(e) => { setWhatsapp(e.target.value); setErrores((x) => ({ ...x, whatsapp: '' })); }} />
                 {errores.whatsapp && <p className="mt-1.5 text-sm text-red-400">{errores.whatsapp}</p>}
+              </div>
+              <div>
+                <label htmlFor="correo" className="mb-2 block text-sm font-semibold text-white/85">Correo del apoderado</label>
+                <input id="correo" type="email" className={input} value={correo} inputMode="email" autoComplete="email" placeholder="Ahí le llega su entrada"
+                  onChange={(e) => { setCorreo(e.target.value); setErrores((x) => ({ ...x, correo: '' })); }} />
+                {errores.correo && <p className="mt-1.5 text-sm text-red-400">{errores.correo}</p>}
               </div>
               <fieldset>
                 <legend className="mb-2 block text-sm font-semibold text-white/85">¿Asistirá a la clausura?</legend>
@@ -251,7 +272,7 @@ export function FormularioClausura() {
                 {estado === 'enviando' || estado === 'cargando' ? <Loader2 className="h-5 w-5 animate-spin" /> : <Check className="h-5 w-5" strokeWidth={3} />}
                 {estado === 'cargando' ? 'Cargando…' : 'Ponerlo en la lista'}
               </button>
-              <p className="text-center text-xs text-white/40">Solo lo usamos para avisarles los detalles de la clausura.</p>
+              <p className="text-center text-xs text-white/40">Solo los usamos para enviarle su entrada y avisarles los detalles de la clausura.</p>
             </form>
           )}
         </div>
