@@ -142,7 +142,7 @@ Esta página está optimizada para:
 ### **Meta Tags**
 ```html
 Title: Clases de Taekwondo para Niños en San Borja | AMAS Team Wolf
-Description: Transforma a tu hijo en una persona segura, disciplinada y respetuosa. 20 años de experiencia. Clase de prueba desde S/40. ¡Agenda ahora! ☎ +51 989 717 412
+Description: Transforma a tu hijo en una persona segura, disciplinada y respetuosa. 20 años de experiencia. Clase de prueba desde S/40. ¡Agenda ahora! ☎ +51 908 302 317
 Keywords: clases taekwondo niños San Borja, taekwondo para niños Lima, academia infantil artes marciales, formación niños disciplina, confianza niños Lima, clases niños San Borja, taekwondo niños tímidos, disciplina niños berrinches
 ```
 
@@ -235,7 +235,7 @@ Objetivo: {objetivo}
 
 ### **Teléfono de Contacto**
 ```
-+51 989 717 412
++51 908 302 317
 ```
 
 ---
@@ -345,7 +345,7 @@ Objetivo: {objetivo}
 3. Usa búsqueda (Ctrl+F) para encontrar texto específico
 
 ### **¿Cambiar número de WhatsApp?**
-Busca `51989717412` y reemplázalo globalmente
+Busca `51908302317` y reemplázalo globalmente
 
 ### **¿Cambiar oferta/promoción?**
 Busca "Últimos 15 cupos" y "Medio mes GRATIS" para actualizar badges

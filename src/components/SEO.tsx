@@ -246,7 +246,7 @@ export function SEO({
 export const seoConfigs = {
   home: {
     title: 'JMA Team Wolf - Academia de Artes Marciales en San Borja | Taekwondo Lima',
-    description: 'Academia de artes marciales JMA Team Wolf en San Borja, Lima. Programas de Taekwondo, Leadership Wolf y Combat para niños y jóvenes. Formación integral con valores. ¡Matrícula abierta! ☎ +51 989 717 412',
+    description: 'Academia de artes marciales JMA Team Wolf en San Borja, Lima. Programas de Taekwondo, Leadership Wolf y Combat para niños y jóvenes. Formación integral con valores. ¡Matrícula abierta! ☎ +51 908 302 317',
     keywords: 'JMA Team Wolf, artes marciales Lima, taekwondo San Borja, academia artes marciales Perú, clases taekwondo niños Lima, gimnasio artes marciales San Borja, defensa personal niños, formación integral Lima, valores niños, disciplina respeto, mejor academia taekwondo Lima, escuela artes marciales San Borja',
     url: 'https://teamwolfxjma.com'
   },
@@ -270,7 +270,7 @@ export const seoConfigs = {
   },
   clasePrueba: {
     title: 'Clase de Prueba Taekwondo S/ 40 | JMA Team Wolf San Borja - Niños desde 1 año',
-    description: '¡Reserva tu clase de prueba de Taekwondo por S/ 40 (GRATIS al inscribirse)! Para niños desde 1 año. Desarrolla confianza, disciplina y respeto. 20 años formando líderes en San Borja, Lima. ☎ +51 989 717 412',
+    description: '¡Reserva tu clase de prueba de Taekwondo por S/ 40 (GRATIS al inscribirse)! Para niños desde 1 año. Desarrolla confianza, disciplina y respeto. 20 años formando líderes en San Borja, Lima. ☎ +51 908 302 317',
     keywords: 'clase prueba taekwondo Lima, clase de prueba artes marciales San Borja, taekwondo para niños Lima, clases taekwondo niños San Borja, academia infantil artes marciales, formación niños disciplina, confianza niños Lima, taekwondo niños tímidos, disciplina niños berrinches, baby wolf, taekwondo bebés Lima, primera clase taekwondo gratis',
     url: 'https://teamwolfxjma.com/clase-prueba'
   }

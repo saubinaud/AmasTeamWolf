@@ -105,9 +105,9 @@ https://teamwolfxjma.com
 
 Academia de artes marciales AMAS Team Wolf en San Borja, Lima. 
 Programas de Taekwondo, Leadership Wolf y Combat para niños y jóvenes. 
-Formación integral con valores. ¡Matrícula abierta! ☎ +51 989 717 412
+Formación integral con valores. ¡Matrícula abierta! ☎ +51 908 302 317
 
-Av. San Luis 2083, San Borja · Lima · +51 989 717 412
+Av. San Luis 2083, San Borja · Lima · +51 908 302 317
 
 ► Programas Disponibles  ► Matrícula Online  ► Ver Tienda
 ```
@@ -221,7 +221,7 @@ Asegúrate de mantener consistente en TODOS lados:
 
 - **Nombre**: AMAS Team Wolf
 - **Dirección**: Av. San Luis 2083, San Borja, Lima, Perú
-- **Teléfono**: +51 989 717 412
+- **Teléfono**: +51 908 302 317
 - **Email**: amasteamwolf@gmail.com
 - **Horarios**: 
   - Lun-Vie: 3:00 PM - 8:30 PM

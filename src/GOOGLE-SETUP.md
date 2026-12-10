@@ -116,7 +116,7 @@ function RegistroComponent() {
 
 **Área de servicio**: San Borja, Surco, La Molina, Miraflores
 
-**Teléfono**: +51 989 717 412
+**Teléfono**: +51 908 302 317
 
 **Sitio web**: https://teamwolfxjma.com
 
@@ -155,7 +155,7 @@ Programas destacados:
 🥊 Combat Training
 🏅 Graduaciones oficiales con certificado
 
-¡Primera clase gratis! Contáctanos al +51 989 717 412
+¡Primera clase gratis! Contáctanos al +51 908 302 317
 ```
 
 **Atributos importantes**:
